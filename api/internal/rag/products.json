@@ -1,0 +1,36 @@
+[
+  {
+    "id": "asics-gt-4000-4",
+    "name": "ASICS GT-4000 4",
+    "category": "footwear",
+    "tags": ["running", "trainer", "gt-4000"],
+    "sizes": ["7.5"],
+    "price": "",
+    "link": "https://www.asics.com/us/en-us/gt-4000-4/p/ANA_1011B871-400.html?size=7.5&width=Standard&CATARGETID=120223060000456703&CADevice=c&gad_source=1&gad_campaignid=6478622281&gbraid=0AAAAADl69Mi1imC_yt3DYCEoc8CRwwhGr",
+    "description": "A performance running shoe option for everyday training.",
+    "features": ["running shoe", "trainer"]
+  },
+  {
+    "id": "vivo-primus-sport-iv-toddlers",
+    "name": "Primus Sport IV (Toddlers)",
+    "category": "footwear",
+    "tags": ["kids", "barefoot", "trainer", "primus"],
+    "sizes": [],
+    "price": "",
+    "link": "https://www.vivobarefoot.com/us/primus-sport-iv-toddlers?colour=Glacial+Green&tw_source=google&tw_adid=795160821282&tw_campaign=23510455167&tw_kwdid=pla-2282584021429&gad_source=1&gad_campaignid=23510455167&gbraid=0AAAAADwT4bf0qjgPGMBRuH4YoD11eBlM_",
+    "description": "Flexible, lightweight option built for everyday movement.",
+    "features": ["toddlers", "flexible fit"]
+  },
+  {
+    "id": "prada-downtown-nappa-sneakers",
+    "name": "Prada Downtown Nappa Leather Sneakers",
+    "category": "footwear",
+    "tags": ["sneakers", "lifestyle", "leather", "downtown"],
+    "sizes": [],
+    "price": "",
+    "link": "https://www.prada.com/us/en/p/downtown-nappa-leather-sneakers/1E792M_038_F0304_F_BE30?utm_campaign=GoogleShopping_US&utm_medium=CPC&utm_source=Google&utm_content=PMax&s_kwcid=AL!8549!3!!!!x!!&gclsrc=aw.ds&gad_source=1&gad_campaignid=15775671799&gbraid=0AAAAADgVuh_oPTcBAMo0fcTg8VGE45hNB",
+    "description": "A premium lifestyle sneaker with a leather upper.",
+    "features": ["leather upper", "lifestyle sneakers"]
+  }
+]
+
