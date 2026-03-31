@@ -1,0 +1,64 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: fitloop
+      POSTGRES_USER: fitloop
+      POSTGRES_PASSWORD: fitloop
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fitloop"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  api:
+    build: ./api
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: postgres://fitloop:fitloop@postgres:5432/fitloop?sslmode=disable
+      REDIS_URL: redis://redis:6379
+      LINQ_API_TOKEN: ${LINQ_API_TOKEN}
+      LINQ_FROM_NUMBER: ${LINQ_FROM_NUMBER}
+      LINQ_WEBHOOK_SECRET: ${LINQ_WEBHOOK_SECRET}
+      LINQ_PREFERRED_SERVICE: ${LINQ_PREFERRED_SERVICE:-}
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      GROQ_MODEL: ${GROQ_MODEL:-}
+      # 0.0–1.0 negativity from Groq; escalate when score >= threshold (default 0.65 in code if unset)
+      ESCALATION_NEGATIVITY_THRESHOLD: ${ESCALATION_NEGATIVITY_THRESHOLD:-0.65}
+      # Optional demo default when the first inbound text has no [Tag] prefix (NFC/QR copy can include e.g. [Store-A])
+      DEFAULT_ACQUISITION_SOURCE: ${DEFAULT_ACQUISITION_SOURCE:-}
+      # Base URL for product links returned by the demo RAG layer.
+      # Set to your real catalog root (example format: https://fitloop.com/products).
+      FITLOOP_PRODUCTS_BASE_URL: ${FITLOOP_PRODUCTS_BASE_URL:-}
+      DASHBOARD_URL: http://localhost:3000
+      API_SECRET: ${API_SECRET:-dev-secret}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  dashboard:
+    build: ./dashboard
+    ports:
+      - "3000:3000"
+    environment:
+      API_INTERNAL_URL: http://api:8080
+      NEXT_PUBLIC_API_URL: http://localhost:8080
+      NEXT_PUBLIC_LINQ_FROM_NUMBER: ${LINQ_FROM_NUMBER:-}
+      API_SECRET: ${API_SECRET:-dev-secret}
+    depends_on:
+      - api
+
+volumes:
+  pg_data:

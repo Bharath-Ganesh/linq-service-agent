@@ -1,0 +1,10 @@
+build:
+  docker:
+    api: api/Dockerfile
+    dashboard: dashboard/Dockerfile
+
+run:
+  api:
+    command: ["./fitloop-api"]
+  dashboard:
+    command: ["node", "server.js"]
