@@ -21,10 +21,11 @@ func ShouldEscalate(sig lead.Signal, thread *convo.Thread) bool {
 	if sig.EscalateFlag {
 		return true
 	}
-	if sig.Stage == lead.StageDecision && thread.DecisionMessageCount() >= 3 {
+	// Latest funnel stage from keywords — risk must always be eligible for human inbox.
+	if sig.Stage == lead.StageRisk {
 		return true
 	}
-	if thread.NegativeSentimentStreak() >= 2 {
+	if sig.Stage == lead.StageDecision && thread.DecisionMessageCount() >= 3 {
 		return true
 	}
 	return false
@@ -175,18 +176,21 @@ func (s *Service) RecordFirstAgentReply(ctx context.Context, handoffID string) e
 }
 
 // Resolve marks the handoff resolved and releases the conversation back to the AI.
-func (s *Service) Resolve(ctx context.Context, handoffID string) error {
-	var customerID string
-	if err := s.db.QueryRow(ctx, `SELECT customer_id::text FROM handoffs WHERE id = $1`, handoffID).Scan(&customerID); err != nil {
-		return fmt.Errorf("handoff: find handoff: %w", err)
+// Returns the customer UUID and whether this request flipped resolved from false→true
+// (caller may log a fresh lead signal so the dashboard no longer shows the old risk stage).
+func (s *Service) Resolve(ctx context.Context, handoffID string) (customerID string, newlyResolved bool, err error) {
+	if err := s.db.QueryRow(ctx, `SELECT customer_id::text FROM handoffs WHERE id = $1::uuid`, handoffID).Scan(&customerID); err != nil {
+		return "", false, fmt.Errorf("handoff: find handoff: %w", err)
 	}
-	if _, err := s.db.Exec(ctx, `UPDATE handoffs SET resolved = true WHERE id = $1`, handoffID); err != nil {
-		return fmt.Errorf("handoff: resolve: %w", err)
+	tag, err := s.db.Exec(ctx, `UPDATE handoffs SET resolved = true WHERE id = $1::uuid AND resolved = false`, handoffID)
+	if err != nil {
+		return "", false, fmt.Errorf("handoff: resolve: %w", err)
 	}
+	newlyResolved = tag.RowsAffected() > 0
 	if err := s.convo.SetAIPausedByCustomerID(ctx, customerID, false); err != nil {
-		return fmt.Errorf("handoff: release ai: %w", err)
+		return "", false, fmt.Errorf("handoff: release ai: %w", err)
 	}
-	return nil
+	return customerID, newlyResolved, nil
 }
 
 // HandoffRow is returned by ListOpen (includes transcript).

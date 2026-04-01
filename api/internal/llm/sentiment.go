@@ -1,4 +1,4 @@
-package claude
+package llm
 
 import (
 	"bytes"
@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-// SentimentResult is produced by Groq for escalation decisions.
+// SentimentResult is produced by the model for escalation decisions.
 // Negativity is 0.0 (warm/positive) → 1.0 (angry, upset, strongly negative).
 type SentimentResult struct {
 	Negativity float64 `json:"negativity"`
@@ -25,7 +25,7 @@ type groqSentimentRequest struct {
 	ResponseFormat map[string]any `json:"response_format,omitempty"`
 }
 
-// AnalyzeSentiment scores a single user message for negativity (Groq JSON mode).
+// AnalyzeSentiment scores a single user message for negativity (JSON mode).
 func (c *Client) AnalyzeSentiment(ctx context.Context, text string) (SentimentResult, error) {
 	prompt := `You are a sentiment analyst for customer support. Read the user's message and respond with ONLY a JSON object (no markdown) in this exact shape:
 {"negativity": <number from 0.0 to 1.0>, "label": "<positive|neutral|negative>"}
@@ -46,7 +46,7 @@ User message:`
 
 	b, err := json.Marshal(body)
 	if err != nil {
-		return SentimentResult{}, fmt.Errorf("groq sentiment: marshal: %w", err)
+		return SentimentResult{}, fmt.Errorf("llm sentiment: marshal: %w", err)
 	}
 
 	httpReq, err := http.NewRequestWithContext(ctx, "POST", groqURL, bytes.NewReader(b))
@@ -58,25 +58,25 @@ User message:`
 
 	resp, err := c.httpClient.Do(httpReq)
 	if err != nil {
-		return SentimentResult{}, fmt.Errorf("groq sentiment: request: %w", err)
+		return SentimentResult{}, fmt.Errorf("llm sentiment: request: %w", err)
 	}
 	defer resp.Body.Close()
 
 	raw, _ := io.ReadAll(resp.Body)
 	var gr groqResponse
 	if err := json.Unmarshal(raw, &gr); err != nil {
-		return SentimentResult{}, fmt.Errorf("groq sentiment: decode: %w", err)
+		return SentimentResult{}, fmt.Errorf("llm sentiment: decode: %w", err)
 	}
 	if gr.Error != nil {
-		return SentimentResult{}, fmt.Errorf("groq sentiment: %s", gr.Error.Message)
+		return SentimentResult{}, fmt.Errorf("llm sentiment: %s", gr.Error.Message)
 	}
 	if len(gr.Choices) == 0 {
-		return SentimentResult{}, fmt.Errorf("groq sentiment: empty choices")
+		return SentimentResult{}, fmt.Errorf("llm sentiment: empty choices")
 	}
 	content := strings.TrimSpace(gr.Choices[0].Message.Content)
 	var out SentimentResult
 	if err := json.Unmarshal([]byte(content), &out); err != nil {
-		return SentimentResult{}, fmt.Errorf("groq sentiment: parse json %q: %w", content, err)
+		return SentimentResult{}, fmt.Errorf("llm sentiment: parse json %q: %w", content, err)
 	}
 	if out.Negativity < 0 {
 		out.Negativity = 0

@@ -1,4 +1,4 @@
-package claude
+package llm
 
 import "testing"
 
@@ -10,7 +10,7 @@ func TestGroqChatRole(t *testing.T) {
 		t.Fatal()
 	}
 	if groqChatRole("agent") != "assistant" {
-		t.Fatal("agent must map to assistant for Groq API")
+		t.Fatal("agent must map to assistant for OpenAI-compatible chat API")
 	}
 	if groqChatRole("other") != "user" {
 		t.Fatal()

@@ -72,22 +72,6 @@ func (c *Client) SendTypingIndicator(ctx context.Context, to string) error {
 	return c.postNoBody(ctx, "/v3/chats/"+url.PathEscape(chatID)+"/typing")
 }
 
-// RegisterWebhook registers a webhook subscription with Linq.
-func (c *Client) RegisterWebhook(ctx context.Context, targetURL string) error {
-	payload := map[string]any{
-		"target_url": targetURL,
-		"subscribed_events": []string{
-			"message.received",
-			"message.delivered",
-			"message.read",
-			"message.failed",
-			"reaction.added",
-			"chat.typing_indicator.started",
-		},
-	}
-	return c.postAndLog(ctx, "/v3/webhook-subscriptions", payload)
-}
-
 // maxWebhookSkew limits how old or far in the future X-Webhook-Timestamp may be (V3 only).
 const maxWebhookSkew = 10 * time.Minute
 

@@ -14,6 +14,7 @@ export default function AgentAvailabilityToggle({ initialAvailable, initialPersi
   const [persisted] = useState(initialPersisted);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [backlogNote, setBacklogNote] = useState<string | null>(null);
 
   useEffect(() => {
     setAvailable(initialAvailable);
@@ -26,6 +27,7 @@ export default function AgentAvailabilityToggle({ initialAvailable, initialPersi
     }
     setSaving(true);
     setError(null);
+    setBacklogNote(null);
     try {
       const res = await fetch('/api/agent/availability', {
         method: 'PUT',
@@ -36,11 +38,19 @@ export default function AgentAvailabilityToggle({ initialAvailable, initialPersi
         const t = await res.text();
         throw new Error(t || `HTTP ${res.status}`);
       }
-      const data = (await res.json()) as { available?: boolean };
+      const data = (await res.json()) as { available?: boolean; riskHandoffsOpened?: number };
       if (typeof data.available === 'boolean') {
         setAvailable(data.available);
       } else {
         setAvailable(!available);
+      }
+      const n = data.riskHandoffsOpened;
+      if (data.available && typeof n === 'number' && n > 0) {
+        setBacklogNote(
+          n === 1
+            ? 'Opened 1 at-risk conversation in the inbox.'
+            : `Opened ${n} at-risk conversations in the inbox.`,
+        );
       }
       router.refresh();
     } catch (e) {
@@ -57,7 +67,9 @@ export default function AgentAvailabilityToggle({ initialAvailable, initialPersi
           <p className="text-sm font-medium text-gray-100">Accept handoffs</p>
           <p className="text-xs text-gray-500 mt-0.5">
             When <span className="text-emerald-400/90">available</span>, high-frustration chats escalate
-            to this inbox. When away, the AI keeps replying (no false “someone will message you”).
+            to this inbox, and any <span className="text-gray-400">risk</span>-stage leads without a
+            handoff are opened here too. When away, the AI keeps replying (no false “someone will message
+            you”).
           </p>
         </div>
         <button
@@ -85,6 +97,11 @@ export default function AgentAvailabilityToggle({ initialAvailable, initialPersi
         <p className="text-xs text-amber-400/90 bg-amber-950/30 border border-amber-900/50 rounded-lg px-2 py-1.5">
           Set <code className="text-amber-200/90">REDIS_URL</code> on the API to save this toggle. Until
           then, use <code className="text-amber-200/90">AGENT_AVAILABLE</code> in env (default: on).
+        </p>
+      )}
+      {backlogNote && (
+        <p className="text-xs text-cyan-400/90 bg-cyan-950/25 border border-cyan-900/40 rounded-lg px-2 py-1.5">
+          {backlogNote}
         </p>
       )}
       {error && <p className="text-xs text-red-400">{error}</p>}

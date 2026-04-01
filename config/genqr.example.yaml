@@ -1,0 +1,11 @@
+# Run from api/: go run ./cmd/genqr -config ../config/genqr.example.yaml
+# (Paths are relative to the current working directory, usually api/.)
+output: ../config/fitloop-qr.png
+
+# If set, QR opens this URL (e.g. https://your-domain/start). Leave empty to use SMS below.
+scan_url: ""
+
+# Used when scan_url is empty: creates sms:<sms_number>?body=<message>
+sms_number: "+12054909704"
+message: "Hey! I'm really excited to upgrade my workout gear — would love your help picking the perfect FitLoop pieces for me."
+

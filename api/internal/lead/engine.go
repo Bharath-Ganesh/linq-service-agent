@@ -132,6 +132,54 @@ func (e *Engine) ListLeads(ctx context.Context, stage, sentiment string) ([]Lead
 	return leads, nil
 }
 
+// ListCustomersLatestRiskWithoutOpenHandoff returns customers whose most recent lead signal
+// is stage "risk" and who have no unresolved handoff. Used when an agent goes on duty to
+// pull those conversations into the inbox.
+func (e *Engine) ListCustomersLatestRiskWithoutOpenHandoff(ctx context.Context) ([]Customer, error) {
+	const q = `
+		SELECT c.id::text, c.phone, COALESCE(c.name,''),
+		       COALESCE(c.size_prefs::text,'{}'),
+		       COALESCE(c.style_profile::text,'{}'),
+		       COALESCE(c.purchase_history::text,'[]'),
+		       COALESCE(c.current_signals,'')
+		FROM customers c
+		INNER JOIN LATERAL (
+			SELECT stage
+			FROM lead_signals
+			WHERE customer_id = c.id
+			ORDER BY created_at DESC
+			LIMIT 1
+		) latest ON latest.stage = 'risk'
+		WHERE NOT EXISTS (
+			SELECT 1 FROM handoffs h
+			WHERE h.customer_id = c.id AND h.resolved = false
+		)
+		ORDER BY c.updated_at DESC`
+
+	rows, err := e.db.Query(ctx, q)
+	if err != nil {
+		return nil, fmt.Errorf("lead: list risk backlog: %w", err)
+	}
+	defer rows.Close()
+
+	var out []Customer
+	for rows.Next() {
+		var c Customer
+		if err := rows.Scan(
+			&c.ID, &c.Phone, &c.Name,
+			&c.SizePrefs, &c.StyleProfile, &c.PurchaseHistory, &c.CurrentSignals,
+		); err != nil {
+			log.Printf("lead: risk backlog scan row: %v", err)
+			continue
+		}
+		out = append(out, c)
+	}
+	if out == nil {
+		return []Customer{}, nil
+	}
+	return out, nil
+}
+
 // SetAcquisitionSourceIfEmpty sets acquisition_source only when still unset (first-touch attribution).
 func (e *Engine) SetAcquisitionSourceIfEmpty(ctx context.Context, customerID, source string) error {
 	source = strings.TrimSpace(source)

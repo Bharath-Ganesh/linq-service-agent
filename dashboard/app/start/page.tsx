@@ -9,7 +9,9 @@ function smsHref(): string {
   const raw = process.env.NEXT_PUBLIC_LINQ_FROM_NUMBER ?? '';
   const digits = raw.replace(/\D/g, '');
   if (!digits) return '#';
-  return `sms:+${digits}?body=${encodeURIComponent('Hey FitLoop team! Help me find the right gear.')}`;
+  return `sms:+${digits}?body=${encodeURIComponent(
+    "Hey! I'm really excited to upgrade my workout gear — would love your help picking the perfect FitLoop pieces for me."
+  )}`;
 }
 
 export default function StartPage() {

@@ -1,4 +1,4 @@
-package claude
+package llm
 
 import (
 	"bytes"
@@ -14,16 +14,14 @@ import (
 
 const groqURL = "https://api.groq.com/openai/v1/chat/completions"
 
-// Client is the Groq LLM API client.
-// The package is kept as "claude" so no other imports need changing.
+// Client talks to an OpenAI-compatible chat API (currently Groq; swappable).
 type Client struct {
 	apiKey     string
 	model      string
 	httpClient *http.Client
 }
 
-// NewClient creates a new Groq client.
-// model defaults to llama-3.3-70b-versatile if empty.
+// NewClient creates a client. model defaults to llama-3.3-70b-versatile if empty.
 func NewClient(apiKey, model string) *Client {
 	if model == "" {
 		model = "llama-3.3-70b-versatile"
@@ -35,7 +33,7 @@ func NewClient(apiKey, model string) *Client {
 	}
 }
 
-// ReplyRequest encapsulates everything needed to call the LLM.
+// ReplyRequest encapsulates everything needed to call the model.
 type ReplyRequest struct {
 	SystemPrompt string
 	Thread       *convo.Thread
@@ -47,14 +45,14 @@ type groqMessage struct {
 	Content string `json:"content"`
 }
 
-// groqRequest is the full request body for the Groq chat completions API.
+// groqRequest is the full request body for the chat completions API.
 type groqRequest struct {
 	Model       string        `json:"model"`
 	MaxTokens   int           `json:"max_tokens"`
 	Messages    []groqMessage `json:"messages"`
 }
 
-// groqResponse is the relevant portion of the Groq API response.
+// groqResponse is the relevant portion of the API response.
 type groqResponse struct {
 	Choices []struct {
 		Message struct {
@@ -67,8 +65,8 @@ type groqResponse struct {
 	} `json:"error"`
 }
 
-// groqChatRole maps thread roles to OpenAI/Groq chat roles. "agent" must become "assistant"
-// or Groq returns 400 after a human agent reply is stored on the thread.
+// groqChatRole maps thread roles to chat roles. "agent" must become "assistant"
+// or the API returns 400 after a human agent reply is stored on the thread.
 func groqChatRole(threadRole string) string {
 	switch threadRole {
 	case "user":
@@ -80,9 +78,8 @@ func groqChatRole(threadRole string) string {
 	}
 }
 
-// Reply calls Groq and returns the assistant's reply text.
+// Reply calls the configured model and returns the assistant reply text.
 func (c *Client) Reply(ctx context.Context, req ReplyRequest) (string, error) {
-	// Build messages array: system prompt first, then thread history.
 	msgs := []groqMessage{{Role: "system", Content: req.SystemPrompt}}
 	for _, m := range req.Thread.Messages {
 		msgs = append(msgs, groqMessage{
@@ -99,36 +96,36 @@ func (c *Client) Reply(ctx context.Context, req ReplyRequest) (string, error) {
 
 	b, err := json.Marshal(body)
 	if err != nil {
-		return "", fmt.Errorf("groq: marshal request: %w", err)
+		return "", fmt.Errorf("llm: marshal request: %w", err)
 	}
 
 	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, groqURL, bytes.NewBuffer(b))
 	if err != nil {
-		return "", fmt.Errorf("groq: create request: %w", err)
+		return "", fmt.Errorf("llm: create request: %w", err)
 	}
 	httpReq.Header.Set("Authorization", "Bearer "+c.apiKey)
 	httpReq.Header.Set("Content-Type", "application/json")
 
 	resp, err := c.httpClient.Do(httpReq)
 	if err != nil {
-		return "", fmt.Errorf("groq: do request: %w", err)
+		return "", fmt.Errorf("llm: do request: %w", err)
 	}
 	defer resp.Body.Close()
 
 	raw, _ := io.ReadAll(resp.Body)
 	var gr groqResponse
 	if err := json.Unmarshal(raw, &gr); err != nil {
-		return "", fmt.Errorf("groq: decode response: %w", err)
+		return "", fmt.Errorf("llm: decode response: %w", err)
 	}
 	if gr.Error != nil {
-		return "", fmt.Errorf("groq: API error %s: %s", gr.Error.Type, gr.Error.Message)
+		return "", fmt.Errorf("llm: API error %s: %s", gr.Error.Type, gr.Error.Message)
 	}
 	if len(gr.Choices) == 0 {
-		return "", fmt.Errorf("groq: empty response")
+		return "", fmt.Errorf("llm: empty response")
 	}
 	out := strings.TrimSpace(gr.Choices[0].Message.Content)
 	if out == "" {
-		return "", fmt.Errorf("groq: empty assistant content")
+		return "", fmt.Errorf("llm: empty assistant content")
 	}
 	return out, nil
 }

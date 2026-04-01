@@ -38,7 +38,7 @@ func (t *Thread) Append(m Message) {
 }
 
 // Truncated returns a new Thread with at most maxThreadTurns messages
-// (the most recent ones) to stay within Claude's context window.
+// (the most recent ones) so the LLM request stays bounded.
 func (t *Thread) Truncated() *Thread {
 	if len(t.Messages) <= maxThreadTurns {
 		return t
@@ -58,12 +58,6 @@ func (t *Thread) DecisionMessageCount() int {
 		}
 	}
 	return count
-}
-
-// NegativeSentimentStreak counts consecutive trailing messages with
-// negative content markers (simple heuristic for Phase 1; enriched in Phase 4).
-func (t *Thread) NegativeSentimentStreak() int {
-	return 0 // Enriched in Phase 4
 }
 
 // Store is the Postgres-backed conversation thread store.

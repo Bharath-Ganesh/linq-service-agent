@@ -19,14 +19,30 @@ Linq-powered iMessage shopping assistant for FitLoop.
   Operator UI for leads, conversations, handoffs, analytics, products, and quick operational checks.
 - Database: Postgres  
   Stores customers, conversation metadata, lead signals, handoffs, attribution, and SLA timestamps.
-- Cache/Queue: Redis  
-  Stores agent availability state and delayed follow-up scheduling data.
+- Cache: Redis  
+  Stores agent availability state.
 - Messaging: Linq  
   Delivers inbound iMessage/SMS events to the webhook and sends outbound replies from the API.
 - AI: Groq  
   Generates assistant replies and sentiment scores used in escalation/handoff decisions.
 - Local infra: Docker Compose + ngrok  
   Runs services locally and exposes a public webhook URL for Linq during development/demo.
+
+## Architecture
+```mermaid
+flowchart TD
+    A[Customer taps NFC] --> B[Linq API]
+    B --> C[Go API webhook.go]
+    C --> D[Lead captured — Postgres]
+    C --> E[Groq sentiment score]
+    C --> F[RAG pipeline]
+    E --> G{score >= 0.65?}
+    G -->|yes| H[Agent handoff — AI paused]
+    G -->|no| I[AI reply — RAG grounded]
+    H --> J[Dashboard]
+    I --> J
+    D --> J
+```
 
 ## Prerequisites
 
@@ -81,6 +97,15 @@ Verify quickly:
 
 - `GET /webhook/linq` should return a plain-text confirmation message.
 
+## Config (YAML)
+
+QR generation and configurable messages are configured from YAML:
+
+```bash
+cp config/genqr.example.yaml config/genqr.yaml
+go run ./api/cmd/genqr -config config/genqr.yaml
+```
+
 ## Project Structure
 
 ```text
@@ -90,13 +115,13 @@ fitloop/
 │   │   ├── server/            # HTTP API + Linq webhook
 │   │   └── genqr/             # QR generator for SMS start flow
 │   ├── internal/
-│   │   ├── claude/            # LLM client + system prompt
+│   │   ├── llm/               # LLM layer (chat + sentiment + prompts; Groq-backed today)
 │   │   ├── convo/             # Conversation storage (thread + ai_paused)
 │   │   ├── handoff/           # Agent handoff workflow + SLA fields
 │   │   ├── lead/              # Lead extraction, analytics, attribution
 │   │   ├── linq/              # Linq client + webhook parser
 │   │   ├── rag/               # Embedded product catalog retrieval
-│   │   └── scheduler/         # Follow-up queue logic
+│   │   └── availability/      # Agent availability (Redis-backed)
 │   └── migrations/            # Postgres schema migrations
 ├── dashboard/
 │   ├── app/                   # Next.js routes (leads, handoffs, products)
@@ -132,10 +157,6 @@ fitloop/
   - Check `/api/handoffs` for open handoff
   - Check `/api/agent/availability`
 - Use `/api/ops/status` as a quick health dashboard.
-
-## Docs
-
-- See `docs/CODEBASE_GUIDE.md` for a full architecture walkthrough.
 
 ## Copyright
 

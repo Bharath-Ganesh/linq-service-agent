@@ -1,4 +1,4 @@
-package claude
+package llm
 
 import (
 	"fmt"
@@ -13,7 +13,7 @@ type PromptOpts struct {
 	HighFrustrationNoAgent bool
 }
 
-// FitLoopSystemPrompt builds the Claude system prompt for the FitLoop Concierge persona.
+// FitLoopSystemPrompt builds the concierge system prompt for the FitLoop persona.
 func FitLoopSystemPrompt(customer *lead.Customer, opts *PromptOpts, productContext string) string {
 	name := customer.Name
 	if name == "" {
